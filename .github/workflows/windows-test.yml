@@ -1,0 +1,99 @@
+name: Windows x64 Test Installer
+
+on:
+  push:
+    branches:
+      - localization/ru-RU
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-test-localization-ru
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  ORT_CACHE_DIR: ${{ github.workspace }}/.ort-cache
+  PELLI_INSTANT_BUILD_DISABLE_UPDATER: "1"
+
+jobs:
+  installer:
+    name: NSIS installer (Windows x64)
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install
+          rustup target add x86_64-pc-windows-msvc
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: windows-test-x64
+          cache-directories: .ort-cache
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: actions/cache@v4
+        with:
+          path: models
+          key: models-windows-x64-${{ hashFiles('models/manifest.json') }}
+
+      - run: node scripts/fetch-models.mjs --strict --gpu
+      - run: pnpm install --frozen-lockfile
+
+      - name: Stage DirectML runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build --release --locked --target x86_64-pc-windows-msvc -p cull-ml --features directml
+          dll=$(find target/x86_64-pc-windows-msvc/release -maxdepth 2 -name DirectML.dll -print -quit)
+          if [ -z "$dll" ]; then
+            echo "::error::DirectML.dll was not produced."
+            exit 1
+          fi
+          mkdir -p src-tauri/windows
+          cp "$dll" src-tauri/windows/
+
+      - name: Build the unsigned test installer
+        shell: bash
+        run: |
+          set -euo pipefail
+          pnpm tauri build --target x86_64-pc-windows-msvc --features directml --bundles nsis \
+            --config src-tauri/tauri.bundle.conf.json \
+            --config src-tauri/tauri.bundle.windows.conf.json \
+            --config '{"bundle":{"createUpdaterArtifacts":false}}'
+
+      - name: Package the installer and checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          installers=(target/x86_64-pc-windows-msvc/release/bundle/nsis/*-setup.exe)
+          if [ "${#installers[@]}" -ne 1 ]; then
+            echo "::error::Expected one Windows x64 NSIS installer."
+            exit 1
+          fi
+          mkdir -p out
+          cp "${installers[0]}" out/PelliInstant-windows-x64-setup.exe
+          cd out
+          sha256sum PelliInstant-windows-x64-setup.exe > PelliInstant-windows-x64-setup.exe.sha256
+          sha256sum --check PelliInstant-windows-x64-setup.exe.sha256
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PelliInstant-windows-x64
+          path: |
+            out/PelliInstant-windows-x64-setup.exe
+            out/PelliInstant-windows-x64-setup.exe.sha256
+          if-no-files-found: error
+          retention-days: 14
