@@ -1,4 +1,5 @@
-import { Modal, ModalBody, ModalContent, ModalHeader } from '@heroui/react'
+import { LocalizedModal } from '@/components/ui/LocalizedModal'
+import { ModalBody, ModalContent, ModalHeader } from '@heroui/react'
 import { Toggle } from '@/components/ui/Toggle'
 import { Keyboard } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -67,7 +68,7 @@ export function ShortcutsDialog() {
   ]
 
   return (
-    <Modal isOpen={open} onClose={close} size="3xl" radius="lg" backdrop="blur" classNames={{ base: 'glass-strong rounded-[24px]', backdrop: 'bg-black/50' }}>
+    <LocalizedModal isOpen={open} onClose={close} size="3xl" radius="lg" backdrop="blur" classNames={{ base: 'glass-strong rounded-[24px]', backdrop: 'bg-black/50' }}>
       <ModalContent>
         <ModalHeader className="flex items-center gap-3 pb-2 pt-5">
           <IconBox icon={Keyboard} size="sm" />
@@ -105,6 +106,6 @@ export function ShortcutsDialog() {
           </div>
         </ModalBody>
       </ModalContent>
-    </Modal>
+    </LocalizedModal>
   )
 }

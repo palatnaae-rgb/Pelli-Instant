@@ -1,3 +1,4 @@
+import { errorMessage } from '@/lib/i18n/error-message'
 import { create } from 'zustand'
 import { api, toCullError } from '@/lib/api'
 import type { PlusOffer, PlusStatus } from '@/lib/contract'
@@ -166,7 +167,7 @@ export const usePlusStore = create<PlusState>((set, get) => ({
       return true
     } catch (error) {
       const e = toCullError(error)
-      notify({ title: t('plus.settings.releaseFailed'), description: e.code === 'offline' ? t('plus.errors.offline') : e.message, tone: 'danger' })
+      notify({ title: t('plus.settings.releaseFailed'), description: e.code === 'offline' ? t('plus.errors.offline') : errorMessage(e), tone: 'danger' })
       return false
     }
   },

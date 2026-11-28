@@ -458,9 +458,18 @@ fn sidecars_speak_lightrooms_language_and_carry_its_flags() {
         std::fs::write(shoot.join(format!("IMG_030{i}.dng")), b"II*\0not a real raw").unwrap();
         save(img, &shoot.join(format!("IMG_030{i}.jpg")));
     }
-    // The third already has Lightroom's sidecar: a custom label, rejected.
-    let lightroom = "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\">\n <rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">\n  <rdf:Description rdf:about=\"\"\n    xmlns:xmp=\"http://ns.adobe.com/xap/1.0/\"\n    xmlns:xmpDM=\"http://ns.adobe.com/xmp/1.0/DynamicMedia/\"\n   xmp:Label=\"Client pick\"\n   xmpDM:pick=\"-1\"\n   xmpDM:good=\"false\"/>\n </rdf:RDF>\n</x:xmpmeta>\n";
-    std::fs::write(shoot.join("IMG_0302.xmp"), lightroom).unwrap();
+    // An external label and rating with Photo Mechanic's class property, plus Lightroom's flag.
+    let external = r#"<x:xmpmeta xmlns:x="adobe:ns:meta/">
+      <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+        <rdf:Description rdf:about=""
+          xmlns:xmp="http://ns.adobe.com/xap/1.0/"
+          xmlns:photoshop="http://ns.adobe.com/photoshop/1.0/"
+          xmlns:xmpDM="http://ns.adobe.com/xmp/1.0/DynamicMedia/"
+          xmp:Label="Client pick" xmp:Rating="4" photoshop:Urgency="3"
+          xmpDM:pick="-1" xmpDM:good="false"/>
+      </rdf:RDF>
+    </x:xmpmeta>"#;
+    std::fs::write(shoot.join("IMG_0302.xmp"), external).unwrap();
 
     let engine = engine_in(tmp.path());
     engine.set_settings(SettingsPatch { language: Some("fr".into()), ..Default::default() }).unwrap();
@@ -541,4 +550,62 @@ fn sidecars_speak_lightrooms_language_and_carry_its_flags() {
     let name = label.name_in(LabelLanguage::De).unwrap();
     assert!(after.contains(&format!("xmp:Label=\"{name}\"")), "{after}");
     assert!(!after.contains("pelli:Flag"), "{after}");
+
+    engine.set_settings(SettingsPatch { language: Some("ru".into()), ..Default::default() }).unwrap();
+    assert_eq!(engine.language(), "ru");
+    // The UI passes its separately saved name set, even after a UI language switch.
+    export(&options);
+    assert!(read("IMG_0301.xmp").contains("xmp:Label=\"Rot\""));
+
+    for (language, label) in [(LabelLanguage::En, "Red"), (LabelLanguage::Ru, "Красный")] {
+        options.xmp.label_language = Some(language);
+        export(&options);
+        assert!(read("IMG_0301.xmp").contains(&format!("xmp:Label=\"{label}\"")));
+        let external = read("IMG_0302.xmp");
+        for part in ["xmp:Label=\"Client pick\"", "xmp:Rating=\"4\"", "photoshop:Urgency=\"3\""] {
+            assert!(external.contains(part), "{part}: {external}");
+        }
+    }
+}
+
+#[test]
+fn reopening_the_library_and_switching_ui_language_keeps_project_data() {
+    use cull_engine::cull_types::ColorLabel;
+    use cull_engine::settings::{SettingsPatch, Theme};
+
+    let temp = tempfile::tempdir().unwrap();
+    let shoot = temp.path().join("shoot");
+    std::fs::create_dir_all(&shoot).unwrap();
+    save(&rings(600, 400), &shoot.join("photo.jpg"));
+    let engine = engine_in(temp.path());
+    engine
+        .set_settings(SettingsPatch {
+            language: Some("fr".into()),
+            theme: Some(Theme::Light),
+            background: Some(true),
+            ..Default::default()
+        })
+        .unwrap();
+    let project = engine.open_folder(&shoot, true).unwrap();
+    engine.analyze_blocking(&project.id, CullSettings::default()).unwrap();
+    let id = engine.get_project(&project.id).unwrap().photos[0].id.clone();
+    let mark = MarkPatch { flag: Some(Flag::Pick), rating: Some(4), label: Some(ColorLabel::Blue) };
+    engine.set_marks(&project.id, &[id], mark).unwrap();
+    let data = serde_json::to_value(engine.get_project(&project.id).unwrap()).unwrap();
+    assert!(data["photos"][0]["assessment"].is_object());
+    assert_eq!(data["photos"][0]["mark"]["rating"], 4);
+    assert_eq!(data["photos"][0]["mark"]["label"], "blue");
+    let settings = engine.get_settings();
+    drop(engine);
+
+    // Open the same SQLite library as the test build, then select a language the original also supports.
+    for language in ["ru", "fr"] {
+        let engine = engine_in(temp.path());
+        engine.set_settings(SettingsPatch { language: Some(language.into()), ..Default::default() }).unwrap();
+        assert_eq!(
+            engine.get_settings(),
+            cull_engine::settings::AppSettings { language: language.into(), ..settings.clone() }
+        );
+        assert_eq!(serde_json::to_value(engine.get_project(&project.id).unwrap()).unwrap(), data);
+    }
 }

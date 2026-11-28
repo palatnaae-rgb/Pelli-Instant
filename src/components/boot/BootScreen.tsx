@@ -1,13 +1,16 @@
+import { errorMessage } from '@/lib/i18n/error-message'
+import { ErrorDetails } from '@/components/ui/ErrorDetails'
 import { Button, Spinner } from '@heroui/react'
 import { TriangleAlert } from 'lucide-react'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { InstantLogo } from '@/components/ui/Logo'
-import { useT } from '@/lib/i18n'
+import { useLanguage, useT } from '@/lib/i18n'
 import { useAppStore } from '@/store/app-store'
 
 /** Splash while the engine starts, or the fatal error when it cannot. */
 export function BootScreen() {
   const t = useT()
+  const language = useLanguage()
   const phase = useAppStore((s) => s.phase)
   const error = useAppStore((s) => s.bootError)
   return (
@@ -18,7 +21,14 @@ export function BootScreen() {
           icon={TriangleAlert}
           tone="danger"
           title={t('errors.generic')}
-          body={<span className="selectable font-mono text-xs">{error}</span>}
+          body={error && (language === 'ru' ? (
+            <>
+              {errorMessage(error)}
+              <ErrorDetails>{error.message}</ErrorDetails>
+            </>
+          ) : (
+            <span className="selectable font-mono text-xs">{error.message}</span>
+          ))}
           action={
             <Button variant="flat" onPress={() => location.reload()}>
               {t('common.retry')}

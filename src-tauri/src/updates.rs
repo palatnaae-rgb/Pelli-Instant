@@ -10,7 +10,7 @@
 //!
 //! Only release builds look for updates, not debug builds.
 //! `PELLI_INSTANT_DISABLE_UPDATER=1` turns them off, for packagers that update
-//! the app themselves.
+//! the app themselves. Manual Release builds also turn it off at compile time.
 //!
 //! [`Engine::busy`]: cull_engine::Engine::busy
 
@@ -128,13 +128,16 @@ fn progress(downloaded: u64, total: Option<u64>) -> Option<f64> {
 /// background.
 pub fn start(app: &AppHandle) {
     let switched_off = disabled_by(std::env::var("PELLI_INSTANT_DISABLE_UPDATER").ok().as_deref());
-    let disabled = cfg!(debug_assertions) || switched_off;
+    let test_build = disabled_by(option_env!("PELLI_INSTANT_BUILD_DISABLE_UPDATER"));
+    let disabled = cfg!(debug_assertions) || switched_off || test_build;
     app.manage(Updates {
         status: Mutex::new(if disabled { UpdateStatus::Disabled } else { UpdateStatus::Idle }),
         pending: Mutex::new(None),
     });
     if disabled {
-        if switched_off {
+        if test_build {
+            log::info!("Updates are turned off for this test build");
+        } else if switched_off {
             log::info!("Updates are turned off (PELLI_INSTANT_DISABLE_UPDATER)");
         }
         return;

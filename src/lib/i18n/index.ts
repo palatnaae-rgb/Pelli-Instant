@@ -8,6 +8,7 @@ import { it } from './locales/it'
 import { nl } from './locales/nl'
 import { pl } from './locales/pl'
 import { pt } from './locales/pt'
+import { ru } from './locales/ru'
 import { sv } from './locales/sv'
 import type { Catalogue, MessageKey, MessageTree, MessageValue, Plural, Vars } from './types'
 
@@ -15,9 +16,9 @@ export type Messages = Catalogue<typeof fr>
 export type TKey = MessageKey<typeof fr>
 export type Translate = (key: TKey, vars?: Vars) => string
 
-export const CATALOGUES: Record<Language, Messages> = { en, fr, es, de, it, pt, nl, pl, sv }
+export const CATALOGUES: Record<Language, Messages> = { en, fr, es, de, it, pt, nl, pl, sv, ru }
 /** The languages of Pelli, in Pelli's order. */
-export const LANGUAGES: Language[] = ['en', 'fr', 'es', 'de', 'it', 'pt', 'nl', 'pl', 'sv']
+export const LANGUAGES: Language[] = ['en', 'fr', 'es', 'de', 'it', 'pt', 'nl', 'pl', 'sv', 'ru']
 
 /** Each language in its own words, for the language menu. */
 export const LANGUAGE_NAMES: Record<Language, string> = {
@@ -30,6 +31,7 @@ export const LANGUAGE_NAMES: Record<Language, string> = {
   nl: 'Nederlands',
   pl: 'Polski',
   sv: 'Svenska',
+  ru: 'Русский',
 }
 
 const LOCALES: Record<Language, string> = {
@@ -42,6 +44,7 @@ const LOCALES: Record<Language, string> = {
   nl: 'nl-NL',
   pl: 'pl-PL',
   sv: 'sv-SE',
+  ru: 'ru-RU',
 }
 
 export function isLanguage(value: unknown): value is Language {
@@ -117,7 +120,7 @@ interface I18nState {
 export const useI18nStore = create<I18nState>((set) => ({
   language: detectLanguage(),
   setLanguage: (language) => {
-    if (typeof document !== 'undefined') document.documentElement.lang = language
+    if (typeof document !== 'undefined') document.documentElement.lang = language === 'ru' ? localeOf(language) : language
     set({ language })
   },
 }))

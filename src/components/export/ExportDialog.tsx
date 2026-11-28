@@ -8,7 +8,7 @@ import { api } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import { formatBytes, formatNumber, shortenPath } from '@/lib/format'
 import { galleryAccess } from '@/lib/gallery'
-import { useI18nStore, useT } from '@/lib/i18n'
+import { useT } from '@/lib/i18n'
 import { PELLI_GALLERY_PLANS_URL, PELLI_REGISTER_URL, PELLI_TRIAL_DAYS } from '@/lib/links'
 import { useAppStore } from '@/store/app-store'
 import { useExportStore } from '@/store/export-store'
@@ -253,7 +253,7 @@ function ExportContent({ onClose }: { onClose: () => void }) {
           folderPerScene: choice.folderPerScene,
         }
       : null
-    const mapping = xmpExportMapping(usePrefsStore.getState().xmpMapping, useI18nStore.getState().language)
+    const mapping = xmpExportMapping(usePrefsStore.getState().xmpMapping)
     const revealPath = options.copySelected.enabled && options.copySelected.destination ? options.copySelected.destination : project.rootPath
     void run(project.id, { ...options, fileList: false, xmp: { ...options.xmp, ...mapping, enabled: xmpOn } }, request, {
       revealPath,

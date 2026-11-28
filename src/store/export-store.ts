@@ -1,8 +1,9 @@
+import { errorMessage } from '@/lib/i18n/error-message'
 import { create } from 'zustand'
 import type { ExportOptions, ExportReport, UploadProgress, UploadReport, UploadRequest } from '@/lib/contract'
 import { api, toCullError } from '@/lib/api'
 import { isKnownUploadError } from '@/lib/gallery'
-import { t } from '@/lib/i18n'
+import { t, useI18nStore } from '@/lib/i18n'
 import { notify } from '@/lib/notify'
 import { playSound } from '@/lib/sound'
 import { useAppStore } from './app-store'
@@ -68,6 +69,7 @@ const anyLocalOutput = (o: ExportOptions) => o.xmp.enabled || o.copySelected.ena
 export function uploadErrorText(code: string | null, message: string | null): string {
   if (code === 'diskFull') return `${t('errors.diskFullTitle')}. ${t('errors.diskFull')}`
   if (isKnownUploadError(code)) return t(`export.uploadErrors.${code}`)
+  if (useI18nStore.getState().language === 'ru') return errorMessage({ code, message: message ?? '' })
   return t('export.uploadError', { message: message || code || '' })
 }
 

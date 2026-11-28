@@ -607,10 +607,11 @@ pub enum LabelLanguage {
     Nl,
     Pl,
     Sv,
+    Ru,
 }
 
 impl LabelLanguage {
-    pub const ALL: [LabelLanguage; 9] = [
+    pub const ALL: [LabelLanguage; 10] = [
         LabelLanguage::En,
         LabelLanguage::Fr,
         LabelLanguage::Es,
@@ -620,6 +621,7 @@ impl LabelLanguage {
         LabelLanguage::Nl,
         LabelLanguage::Pl,
         LabelLanguage::Sv,
+        LabelLanguage::Ru,
     ];
 
     /// From an app language code (`fr`, `pt`…).
@@ -638,13 +640,14 @@ impl LabelLanguage {
             LabelLanguage::Nl => "nl",
             LabelLanguage::Pl => "pl",
             LabelLanguage::Sv => "sv",
+            LabelLanguage::Ru => "ru",
         }
     }
 
     /// Red, yellow, green, blue and purple in Lightroom Classic's default
     /// Color Label Set ("Lightroom Default", whose names are the menu items
     /// of Photo › Set Color Label) in this language. Kept in sync with
-    /// `LABEL_NAMES` in `src/lib/export/label-names.ts`.
+    /// `LABEL_NAMES` in `src/lib/label-names.ts`.
     pub fn names(self) -> [&'static str; 5] {
         match self {
             LabelLanguage::En => ["Red", "Yellow", "Green", "Blue", "Purple"],
@@ -656,6 +659,7 @@ impl LabelLanguage {
             LabelLanguage::Nl => ["Rood", "Geel", "Groen", "Blauw", "Paars"],
             LabelLanguage::Pl => ["Czerwony", "Żółty", "Zielony", "Niebieski", "Fioletowy"],
             LabelLanguage::Sv => ["Röd", "Gul", "Grön", "Blå", "Lila"],
+            LabelLanguage::Ru => ["Красный", "Желтый", "Зеленый", "Синий", "Фиолетовый"],
         }
     }
 }

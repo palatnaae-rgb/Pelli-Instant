@@ -33,11 +33,14 @@ describe('label names', () => {
     expect(labelNamesSample('de')).toBe('Rot, Gelb, Grün…')
     expect(labelName('purple', 'it')).toBe('Viola')
     expect(labelName('none', 'en')).toBeNull()
+    expect(labelNamesSample('ru')).toBe('Красный, Желтый, Зеленый…')
+    expect(labelName('blue', 'ru')).toBe('Синий')
   })
 
-  it('follows the app language until the photographer picks one', () => {
-    expect(resolveLabelLanguage(null, 'fr')).toBe('fr')
-    expect(resolveLabelLanguage(undefined, 'sv')).toBe('sv')
-    expect(resolveLabelLanguage('en', 'fr')).toBe('en')
+  it('uses the saved name set or the English default', () => {
+    expect(resolveLabelLanguage(null)).toBe('en')
+    expect(resolveLabelLanguage(undefined)).toBe('en')
+    expect(resolveLabelLanguage('fr')).toBe('fr')
+    expect(resolveLabelLanguage('ru')).toBe('ru')
   })
 })

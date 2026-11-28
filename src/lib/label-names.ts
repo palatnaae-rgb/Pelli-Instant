@@ -20,6 +20,7 @@ export const LABEL_NAMES: Record<Language, Record<Color, string>> = {
   nl: { red: 'Rood', yellow: 'Geel', green: 'Groen', blue: 'Blauw', purple: 'Paars' },
   pl: { red: 'Czerwony', yellow: 'Żółty', green: 'Zielony', blue: 'Niebieski', purple: 'Fioletowy' },
   sv: { red: 'Röd', yellow: 'Gul', green: 'Grön', blue: 'Blå', purple: 'Lila' },
+  ru: { red: 'Красный', yellow: 'Желтый', green: 'Зеленый', blue: 'Синий', purple: 'Фиолетовый' },
 }
 
 /** "Rouge, Jaune, Vert…": enough names to recognise the set. */
@@ -33,7 +34,7 @@ export function labelName(label: ColorLabel, language: Language): string | null 
   return label === 'none' ? null : LABEL_NAMES[language][label]
 }
 
-/** The language of the label names: the one the photographer chose, else the app's. */
-export function resolveLabelLanguage(chosen: Language | null | undefined, appLanguage: Language): Language {
-  return chosen ?? appLanguage
+/** Before an explicit choice or migration, use the shared English Lightroom names. */
+export function resolveLabelLanguage(chosen: Language | null | undefined): Language {
+  return chosen ?? 'en'
 }

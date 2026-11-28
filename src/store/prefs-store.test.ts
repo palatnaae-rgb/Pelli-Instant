@@ -13,7 +13,7 @@ describe('preferences', () => {
   it('brings the export mapping of earlier versions up to date', () => {
     const migrated = migratePrefs({ thumbSize: 240, xmpMapping: v1Mapping })
     expect(migrated.thumbSize).toBe(240)
-    // Their stars and colours stay; the names follow the app language, as before.
+    // Their stars and colours stay. The old name set is pinned at boot.
     expect(migrated.xmpMapping).toEqual({ ...v1Mapping, labelLanguage: null })
     expect(migratePrefs({ xmpMapping: { ...v1Mapping, labelLanguage: 'de' } }).xmpMapping?.labelLanguage).toBe('de')
     expect(migratePrefs({ xmpMapping: { ...v1Mapping, labelLanguage: 'ja' } }).xmpMapping?.labelLanguage).toBeNull()
@@ -59,14 +59,33 @@ describe('preferences', () => {
     expect(stored.state).not.toHaveProperty('supportCardShown')
   })
 
-  it('sends the label language picked in the export, else the app one', () => {
+  it('keeps the effective name set from 1.1.1 across language switches and restarts', async () => {
+    const saved = new Map([['pelli-cull:prefs', JSON.stringify({ state: { thumbSize: 240, xmpMapping: { ...v1Mapping, labelLanguage: null } }, version: 2 })]])
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => saved.get(key) ?? null,
+      setItem: (key: string, value: string) => saved.set(key, value),
+      removeItem: (key: string) => saved.delete(key),
+    })
+    vi.resetModules()
+    const { usePrefsStore: first } = await import('./prefs-store')
+    first.getState().initializeLabelLanguage('fr')
+    expect(xmpExportMapping(first.getState().xmpMapping)).toEqual({ ...v1Mapping, labelLanguage: 'fr' })
+
+    vi.resetModules()
+    const { usePrefsStore: restarted } = await import('./prefs-store')
+    restarted.getState().initializeLabelLanguage('ru')
+    expect(restarted.getState().thumbSize).toBe(240)
+    expect(xmpExportMapping(restarted.getState().xmpMapping)).toEqual({ ...v1Mapping, labelLanguage: 'fr' })
+    expect(JSON.parse(saved.get('pelli-cull:prefs') ?? '{}').version).toBe(2)
+  })
+
+  it('starts with shared English labels and honors an explicit choice', () => {
     const prefs = usePrefsStore.getState()
-    expect(xmpExportMapping(usePrefsStore.getState().xmpMapping, 'fr')).toEqual({ ...DEFAULT_XMP_MAPPING, labelLanguage: 'fr' })
-    prefs.setLabelLanguage('en')
-    // Editing a decision's colour keeps the language.
+    prefs.initializeLabelLanguage('')
+    expect(xmpExportMapping(usePrefsStore.getState().xmpMapping)).toEqual({ ...DEFAULT_XMP_MAPPING, labelLanguage: 'en' })
+    prefs.setLabelLanguage('ru')
+    prefs.initializeLabelLanguage('en')
     prefs.setXmpMapping('toReview', { label: 'blue' })
-    const mapping = usePrefsStore.getState().xmpMapping
-    expect(mapping.labelLanguage).toBe('en')
-    expect(xmpExportMapping(mapping, 'fr')).toMatchObject({ labelLanguage: 'en', label: { toReview: 'blue' } })
+    expect(xmpExportMapping(usePrefsStore.getState().xmpMapping)).toMatchObject({ labelLanguage: 'ru', label: { toReview: 'blue' } })
   })
 })

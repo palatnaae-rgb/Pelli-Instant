@@ -8,7 +8,7 @@ import { resolveLabelLanguage } from '@/lib/label-names'
 export interface XmpMapping {
   rating: Record<FinalDecision, number>
   label: Record<FinalDecision, ColorLabel>
-  /** language of the colour names written in the sidecars, Lightroom's; null: the app language */
+  /** Name set written in XMP, independent of the app language after initialisation. */
   labelLanguage: Language | null
 }
 
@@ -43,7 +43,8 @@ export interface PrefsState {
   setSounds: (value: boolean) => void
   setVoice: (value: boolean) => void
   setXmpMapping: (decision: FinalDecision, patch: { rating?: number; label?: ColorLabel }) => void
-  setLabelLanguage: (language: Language | null) => void
+  setLabelLanguage: (language: Language) => void
+  initializeLabelLanguage: (previousLanguage: unknown) => void
   setDismissedUpdate: (version: string) => void
 }
 
@@ -51,13 +52,13 @@ export const THUMB_MIN = 120
 export const THUMB_MAX = 360
 
 /** What the export sends for the XMP sidecars: the mapping, with the label names' language resolved. */
-export function xmpExportMapping(mapping: XmpMapping, appLanguage: Language): Pick<XmpExportOptions, 'rating' | 'label' | 'labelLanguage'> {
-  return { rating: mapping.rating, label: mapping.label, labelLanguage: resolveLabelLanguage(mapping.labelLanguage, appLanguage) }
+export function xmpExportMapping(mapping: XmpMapping): Pick<XmpExportOptions, 'rating' | 'label' | 'labelLanguage'> {
+  return { rating: mapping.rating, label: mapping.label, labelLanguage: resolveLabelLanguage(mapping.labelLanguage) }
 }
 
 /**
  * Preferences saved by an earlier version, brought up to date. Version 1
- * had no label language: the sidecars follow the app language, as before.
+ * had no label language. The first boot keeps the previously effective set.
  */
 export function migratePrefs(persisted: unknown): Partial<PrefsState> {
   const state = (persisted && typeof persisted === 'object' ? persisted : {}) as Partial<PrefsState>
@@ -100,7 +101,7 @@ const safeStorage: StateStorage = {
 
 export const usePrefsStore = create<PrefsState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       thumbSize: 208,
       sidebarOpen: true,
       inspectorOpen: true,
@@ -126,6 +127,12 @@ export const usePrefsStore = create<PrefsState>()(
           },
         })),
       setLabelLanguage: (labelLanguage) => set(({ xmpMapping }) => ({ xmpMapping: { ...xmpMapping, labelLanguage } })),
+      initializeLabelLanguage: (previousLanguage) => {
+        const { xmpMapping, setLabelLanguage } = get()
+        if (xmpMapping.labelLanguage !== null) return
+        const legacyLanguage = isLanguage(previousLanguage) && previousLanguage !== 'ru' ? previousLanguage : 'en'
+        setLabelLanguage(legacyLanguage)
+      },
       setDismissedUpdate: (dismissedUpdate) => set({ dismissedUpdate }),
     }),
     {

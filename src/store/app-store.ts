@@ -1,6 +1,7 @@
+import { errorMessage } from '@/lib/i18n/error-message'
 import { create } from 'zustand'
 import type { AppInfo, AppSettings, AuthState, CullSettings, ProjectSummary } from '@/lib/contract'
-import { api, initApi, toCullError } from '@/lib/api'
+import { api, initApi, toCullError, type CullError } from '@/lib/api'
 import { detectLanguage, isLanguage, t, useI18nStore } from '@/lib/i18n'
 import { notify } from '@/lib/notify'
 import { useAnalysisStore } from './analysis-store'
@@ -24,7 +25,7 @@ export interface OpenError {
 
 export interface AppState {
   phase: 'boot' | 'ready' | 'error'
-  bootError: string | null
+  bootError: CullError | null
   screen: Screen
   appInfo: AppInfo | null
   settings: AppSettings | null
@@ -108,6 +109,8 @@ export const useAppStore = create<AppState>((set, get) => ({
     try {
       const engine = await initApi()
       const [appInfo, stored, auth] = await Promise.all([engine.appInfo(), engine.getSettings(), engine.authStatus()])
+      // Preserve the former Lightroom name set before picking or changing the UI language.
+      usePrefsStore.getState().initializeLabelLanguage(stored.language)
       // First launch: no language chosen yet, the app speaks the computer's.
       const settings = isLanguage(stored.language) ? stored : await firstLanguage(engine)
       useI18nStore.getState().setLanguage(settings.language)
@@ -120,7 +123,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       // still valid and refresh its plan (whether it includes Plus).
       if (auth.status === 'signedIn') void get().refreshAccount()
     } catch (error) {
-      set({ phase: 'error', bootError: toCullError(error).message })
+      set({ phase: 'error', bootError: toCullError(error) })
     }
   },
 
@@ -139,7 +142,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     } catch (error) {
       if (prev) set({ settings: prev })
       if (prev && patch.language) useI18nStore.getState().setLanguage(prev.language)
-      notify({ title: t('errors.generic'), description: toCullError(error).message, tone: 'danger' })
+      notify({ title: t('errors.generic'), description: errorMessage(toCullError(error)), tone: 'danger' })
     }
   },
 
@@ -155,7 +158,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       set({ projects, projectsLoaded: true })
     } catch (error) {
       set({ projectsLoaded: true })
-      notify({ title: t('errors.generic'), description: toCullError(error).message, tone: 'danger' })
+      notify({ title: t('errors.generic'), description: errorMessage(toCullError(error)), tone: 'danger' })
     }
   },
 
@@ -221,7 +224,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       useReviewStore.getState().load(data)
       openBestTab()
     } catch (error) {
-      notify({ title: t('errors.generic'), description: toCullError(error).message, tone: 'danger' })
+      notify({ title: t('errors.generic'), description: errorMessage(toCullError(error)), tone: 'danger' })
       set({ screen: 'home' })
     } finally {
       set({ loadingProject: false })

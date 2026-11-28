@@ -1,4 +1,5 @@
-import { Button, Modal, ModalBody, ModalContent, ModalFooter, ModalHeader } from '@heroui/react'
+import { LocalizedModal } from '@/components/ui/LocalizedModal'
+import { Button, ModalBody, ModalContent, ModalFooter, ModalHeader } from '@heroui/react'
 import { useT } from '@/lib/i18n'
 
 export function ConfirmDialog({
@@ -20,7 +21,7 @@ export function ConfirmDialog({
 }) {
   const t = useT()
   return (
-    <Modal isOpen={open} onClose={onClose} size="sm" radius="lg" backdrop="blur" classNames={{ base: 'glass-strong rounded-[24px]', backdrop: 'bg-black/50' }}>
+    <LocalizedModal isOpen={open} onClose={onClose} size="sm" radius="lg" backdrop="blur" classNames={{ base: 'glass-strong rounded-[24px]', backdrop: 'bg-black/50' }}>
       <ModalContent>
         <ModalHeader className="pb-1 text-base">{title}</ModalHeader>
         <ModalBody>
@@ -42,6 +43,6 @@ export function ConfirmDialog({
           </Button>
         </ModalFooter>
       </ModalContent>
-    </Modal>
+    </LocalizedModal>
   )
 }

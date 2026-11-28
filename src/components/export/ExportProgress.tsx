@@ -1,3 +1,4 @@
+import { ErrorDetails } from '@/components/ui/ErrorDetails'
 import { Button, Progress, Spinner } from '@heroui/react'
 import { CircleCheck, ExternalLink, FolderSearch, Info, TriangleAlert, UploadCloud } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -6,7 +7,7 @@ import { IconBox } from '@/components/ui/IconBox'
 import { api } from '@/lib/api'
 import { formatBytes, formatNumber } from '@/lib/format'
 import { needsPlan } from '@/lib/gallery'
-import { useT } from '@/lib/i18n'
+import { useLanguage, useT } from '@/lib/i18n'
 import { PELLI_GALLERY_PLANS_URL } from '@/lib/links'
 import { isMac } from '@/lib/platform'
 import { useAppStore } from '@/store/app-store'
@@ -53,11 +54,14 @@ export function ExportRunning({ onHide }: { onHide: () => void }) {
   )
 }
 
-function Line({ children, tone = 'success' }: { children: ReactNode; tone?: 'success' | 'danger' }) {
+function Line({ children, tone = 'success', details }: { children: ReactNode; tone?: 'success' | 'danger'; details?: ReactNode }) {
   return (
-    <li className="flex items-center gap-2.5 text-[13px] text-foreground">
-      {tone === 'success' ? <CircleCheck className="size-4 shrink-0 text-success" aria-hidden /> : <TriangleAlert className="size-4 shrink-0 text-danger" aria-hidden />}
-      {children}
+    <li>
+      <div className="flex items-center gap-2.5 text-[13px] text-foreground">
+        {tone === 'success' ? <CircleCheck className="size-4 shrink-0 text-success" aria-hidden /> : <TriangleAlert className="size-4 shrink-0 text-danger" aria-hidden />}
+        {children}
+      </div>
+      {details}
     </li>
   )
 }
@@ -70,6 +74,7 @@ export function ExportReportView() {
   const error = useExportStore((s) => s.error)
   const errorCode = useExportStore((s) => s.errorCode)
   const signOut = useAppStore((s) => s.signOut)
+  const language = useLanguage()
   const folder = context?.rejectsFolder ?? '_Rejets Pelli'
 
   return (
@@ -90,14 +95,18 @@ export function ExportReportView() {
         {uploadReport && uploadReport.uploaded > 0 && <Line>{t('export.reportUploaded', { count: uploadReport.uploaded })}</Line>}
         {uploadReport && (uploadReport.skipped ?? 0) > 0 && <Line>{t('export.reportUploadSkipped', { count: uploadReport.skipped ?? 0 })}</Line>}
         {uploadReport && uploadReport.failed > 0 && (
-          <li>
-            <Line tone="danger">{t('export.reportUploadFailed', { count: uploadReport.failed })}</Line>
-            <p className="mt-1 pl-6 text-[11px] leading-snug text-default-500">{t('export.reportUploadRetry')}</p>
-          </li>
+          <Line tone="danger" details={<p className="mt-1 pl-6 text-[11px] leading-snug text-default-500">{t('export.reportUploadRetry')}</p>}>
+            {t('export.reportUploadFailed', { count: uploadReport.failed })}
+          </Line>
         )}
         {report && report.errors.length > 0 && (
-          <li>
-            <Line tone="danger">{t('export.reportErrors', { count: report.errors.length })}</Line>
+          <Line tone="danger" details={language === 'ru' ? (
+            <ErrorDetails>
+              <ul className="max-h-24 space-y-0.5 overflow-y-auto">
+                {report.errors.slice(0, 20).map((e) => <li key={e.photoId}>{e.message}</li>)}
+              </ul>
+            </ErrorDetails>
+          ) : (
             <ul className="mt-1.5 max-h-24 space-y-0.5 overflow-y-auto pl-6 font-mono text-[11px] text-default-500">
               {report.errors.slice(0, 20).map((e) => (
                 <li key={e.photoId} className="selectable truncate">
@@ -105,9 +114,15 @@ export function ExportReportView() {
                 </li>
               ))}
             </ul>
-          </li>
+          )}>
+            {t('export.reportErrors', { count: report.errors.length })}
+          </Line>
         )}
-        {error && <Line tone="danger">{uploadErrorText(errorCode, error)}</Line>}
+        {error && (
+          <Line tone="danger" details={<ErrorDetails>{error}</ErrorDetails>}>
+            {uploadErrorText(errorCode, error)}
+          </Line>
+        )}
       </ul>
       {context?.xmp && report && report.xmpWritten > 0 && (
         <p className="mx-auto mt-4 flex max-w-md items-start gap-2 text-xs leading-snug text-default-500">

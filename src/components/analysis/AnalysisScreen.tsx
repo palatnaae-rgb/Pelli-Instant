@@ -1,3 +1,5 @@
+import { errorMessage } from '@/lib/i18n/error-message'
+import { ErrorDetails } from '@/components/ui/ErrorDetails'
 import { Button } from '@heroui/react'
 import { AnimatePresence, motion, useReducedMotion, useSpring, useTransform, type Variants } from 'framer-motion'
 import { ArrowRight, Check, Share } from 'lucide-react'
@@ -593,7 +595,8 @@ function Failed() {
   return (
     <motion.div key="failed" className="flex max-w-md flex-col items-center text-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
       <h1 className="text-[22px] font-semibold text-white">{error?.code === 'diskFull' ? t('errors.diskFullTitle') : t('analysis.errorTitle')}</h1>
-      <p className="selectable mt-2 text-sm text-white/55">{error?.code === 'diskFull' ? t('errors.diskFull') : error?.message}</p>
+      <p className="selectable mt-2 text-sm text-white/55">{error?.code === 'diskFull' ? t('errors.diskFull') : error && errorMessage(error)}</p>
+      <ErrorDetails>{error?.message}</ErrorDetails>
       <div className="mt-8 flex gap-3">
         {project && (
           <Button radius="full" className="btn-brand h-11 px-6 font-semibold" onPress={() => void analyze(project)}>

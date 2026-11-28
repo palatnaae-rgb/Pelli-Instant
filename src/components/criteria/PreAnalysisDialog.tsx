@@ -1,4 +1,5 @@
-import { Button, Modal, ModalBody, ModalContent, ModalFooter } from '@heroui/react'
+import { LocalizedModal } from '@/components/ui/LocalizedModal'
+import { Button, ModalBody, ModalContent, ModalFooter } from '@heroui/react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowRight, ChevronDown, ScanEye } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -26,7 +27,7 @@ export function PreAnalysisDialog() {
   const [shown, setShown] = useState(project)
   if (project && project !== shown) setShown(project)
   return (
-    <Modal
+    <LocalizedModal
       isOpen={project !== null}
       onClose={dismiss}
       size="3xl"
@@ -36,7 +37,7 @@ export function PreAnalysisDialog() {
       classNames={{ base: 'glass-strong max-h-[calc(100vh-48px)] rounded-[28px] text-foreground', backdrop: 'bg-black/50' }}
     >
       <ModalContent>{shown && <Content key={shown.id} project={shown} onClose={dismiss} />}</ModalContent>
-    </Modal>
+    </LocalizedModal>
   )
 }
 

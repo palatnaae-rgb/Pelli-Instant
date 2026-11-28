@@ -6,7 +6,7 @@ import { DecisionDot } from '@/components/ui/Decision'
 import { LABEL_COLOR } from '@/components/ui/Marks'
 import type { ColorLabel, FinalDecision, Language } from '@/lib/contract'
 import { cn } from '@/lib/cn'
-import { LANGUAGE_NAMES, LANGUAGES, useLanguage, useT } from '@/lib/i18n'
+import { LANGUAGE_NAMES, LANGUAGES, useT } from '@/lib/i18n'
 import { labelName, labelNamesSample, resolveLabelLanguage } from '@/lib/label-names'
 import { usePrefsStore } from '@/store/prefs-store'
 
@@ -55,15 +55,13 @@ function Written({ rating, label, names }: { rating: number; label: ColorLabel; 
 
 /**
  * The language of the colour names written in the sidecars: Lightroom's own,
- * or its labels show as white "custom labels". The app language until the
- * photographer picks another one.
+ * or its labels show as white "custom labels". This choice is saved independently of the interface.
  */
 function LabelLanguageChoice() {
   const t = useT()
-  const appLanguage = useLanguage()
   const chosen = usePrefsStore((s) => s.xmpMapping.labelLanguage)
   const setLabelLanguage = usePrefsStore((s) => s.setLabelLanguage)
-  const value = resolveLabelLanguage(chosen, appLanguage)
+  const value = resolveLabelLanguage(chosen)
   const title = t('export.xmpMap.labelNames')
   return (
     <div className="mt-2">
@@ -111,9 +109,8 @@ function LabelLanguageChoice() {
  */
 export function XmpMapping() {
   const t = useT()
-  const appLanguage = useLanguage()
   const mapping = usePrefsStore((s) => s.xmpMapping)
-  const names = resolveLabelLanguage(mapping.labelLanguage, appLanguage)
+  const names = resolveLabelLanguage(mapping.labelLanguage)
   const setMapping = usePrefsStore((s) => s.setXmpMapping)
   const [editing, setEditing] = useState(false)
 

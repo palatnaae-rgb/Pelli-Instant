@@ -190,6 +190,7 @@ jobs:
       # The in-app updater only installs bundles signed with Pelli Instant's
       # key (its public half is in src-tauri/tauri.conf.json). Exported only
       # when set: a fork builds without the update bundles instead of failing.
+      # Manual builds are standalone installers and cannot update to upstream.
       - name: Stage the updater signing key
         shell: bash
         env:
@@ -197,14 +198,18 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
           set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "PELLI_SKIP_UPDATER_ARTIFACTS=1" >> "$GITHUB_ENV"
+            echo "PELLI_INSTANT_BUILD_DISABLE_UPDATER=1" >> "$GITHUB_ENV"
+            exit 0
+          fi
           if [ -z "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
             if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REPOSITORY" = "Synapsr/Pelli-Instant" ]; then
               echo "::error::A release needs the updater signing key (see docs/contributing.md)."
               exit 1
             fi
             echo "::warning::No updater signing key: building without update bundles."
-            printf '{"bundle":{"createUpdaterArtifacts":false}}' > "$RUNNER_TEMP/no-updater.json"
-            echo "PELLI_NO_UPDATER_CONFIG=--config $RUNNER_TEMP/no-updater.json" >> "$GITHUB_ENV"
+            echo "PELLI_SKIP_UPDATER_ARTIFACTS=1" >> "$GITHUB_ENV"
             exit 0
           fi
           {
@@ -221,7 +226,11 @@ jobs:
           TAURI_BUNDLER_DMG_IGNORE_CI: "true"
         run: |
           set -euo pipefail
-          pnpm tauri build ${{ matrix.config }} ${PELLI_NO_UPDATER_CONFIG:-} \
+          config=(${{ matrix.config }})
+          if [ "${PELLI_SKIP_UPDATER_ARTIFACTS:-}" = "1" ]; then
+            config+=(--config '{"bundle":{"createUpdaterArtifacts":false}}')
+          fi
+          pnpm tauri build "${config[@]}" \
             --target ${{ matrix.target }} --features ${{ matrix.features }}
 
       # Nothing is published unless Apple accepted the build and the ticket is
@@ -284,13 +293,13 @@ jobs:
           }
           if [ "$RUNNER_OS" = "macOS" ]; then
             take '*.dmg' dmg PelliInstant-macos-arm64.dmg
-            if [ -z "${PELLI_NO_UPDATER_CONFIG:-}" ]; then
+            if [ -z "${PELLI_SKIP_UPDATER_ARTIFACTS:-}" ]; then
               take '*.app.tar.gz' macos PelliInstant-macos-arm64.app.tar.gz
               take '*.app.tar.gz.sig' macos PelliInstant-macos-arm64.app.tar.gz.sig
             fi
           else
             take '*-setup.exe' nsis PelliInstant-windows-x64-setup.exe
-            if [ -z "${PELLI_NO_UPDATER_CONFIG:-}" ]; then
+            if [ -z "${PELLI_SKIP_UPDATER_ARTIFACTS:-}" ]; then
               take '*-setup.exe.sig' nsis PelliInstant-windows-x64-setup.exe.sig
             fi
           fi
@@ -316,7 +325,7 @@ jobs:
   release:
     name: Publish the GitHub Release
     needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
       contents: write

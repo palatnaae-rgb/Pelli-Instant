@@ -1,3 +1,4 @@
+import { errorMessage } from '@/lib/i18n/error-message'
 import { create } from 'zustand'
 import type { AnalysisSummary, CullSettings, DecisionCounts, FinalDecision, PhotoView, Progress, ProjectSummary } from '@/lib/contract'
 import { api, toCullError } from '@/lib/api'
@@ -147,7 +148,7 @@ export const useAnalysisStore = create<AnalysisState>((set, get) => ({
     const s = get()
     if (event.projectId !== s.projectId || event.code === 'cancelled') return
     set({ running: false, progress: null, supportOffered: false, supportOpen: false, error: { code: event.code, message: event.message } })
-    notify({ title: t('analysis.errorTitle'), description: event.message, tone: 'danger' })
+    notify({ title: t('analysis.errorTitle'), description: errorMessage(event), tone: 'danger' })
   },
 
   dismissError: () => set({ error: null }),

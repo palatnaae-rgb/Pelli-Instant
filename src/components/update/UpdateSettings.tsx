@@ -1,3 +1,4 @@
+import { ErrorDetails } from '@/components/ui/ErrorDetails'
 import { Button } from '@heroui/react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Check, RotateCcw } from 'lucide-react'
@@ -47,7 +48,7 @@ export function UpdateSettings() {
       )
       break
     case 'failed':
-      line = updateError(t, status)
+      line = <>{updateError(t, status)}{status.code === 'internal' && <ErrorDetails>{status.message}</ErrorDetails>}</>
       break
     case 'disabled':
       line = t('update.disabled')

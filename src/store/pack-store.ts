@@ -1,3 +1,4 @@
+import { errorMessage } from '@/lib/i18n/error-message'
 import { create } from 'zustand'
 import { api, toCullError } from '@/lib/api'
 import type { ModelPack, Precision } from '@/lib/contract'
@@ -104,7 +105,7 @@ export const usePackStore = create<PackState>((set, get) => ({
     try {
       set({ pack: await api().cancelModelPack() })
     } catch (error) {
-      notify({ title: t('errors.generic'), description: toCullError(error).message, tone: 'danger' })
+      notify({ title: t('errors.generic'), description: errorMessage(toCullError(error)), tone: 'danger' })
     }
   },
 
@@ -113,7 +114,7 @@ export const usePackStore = create<PackState>((set, get) => ({
       set({ pack: await api().removeModelPack() })
       useAppStore.setState({ appInfo: await api().appInfo() })
     } catch (error) {
-      notify({ title: t('errors.generic'), description: toCullError(error).message, tone: 'danger' })
+      notify({ title: t('errors.generic'), description: errorMessage(toCullError(error)), tone: 'danger' })
     }
   },
 }))

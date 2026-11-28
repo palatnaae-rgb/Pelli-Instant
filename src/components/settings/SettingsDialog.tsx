@@ -1,4 +1,5 @@
-import { Button, Modal, ModalBody, ModalContent } from '@heroui/react'
+import { LocalizedModal } from '@/components/ui/LocalizedModal'
+import { Button, ModalBody, ModalContent } from '@heroui/react'
 import { Toggle } from '@/components/ui/Toggle'
 import { Database, ExternalLink, FolderSearch, Github, Info, PlayCircle, RotateCcw, ScanEye, ShieldCheck, SlidersHorizontal, Sparkles, Volume2, type LucideIcon } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
@@ -40,7 +41,7 @@ export function SettingsDialog() {
   const close = useAppStore((s) => s.closeDialog)
   const tab = useAppStore((s) => s.settingsTab)
   return (
-    <Modal isOpen={open} onClose={close} size="4xl" radius="lg" backdrop="blur" classNames={{ base: 'glass-strong rounded-[24px] h-[min(600px,calc(100vh-48px))]', backdrop: 'bg-black/50' }}>
+    <LocalizedModal isOpen={open} onClose={close} size="4xl" radius="lg" backdrop="blur" classNames={{ base: 'glass-strong rounded-[24px] h-[min(600px,calc(100vh-48px))]', backdrop: 'bg-black/50' }}>
       <ModalContent>
         <ModalBody className="flex-row gap-0 overflow-hidden p-0">
           <SettingsNav current={tab} />
@@ -54,7 +55,7 @@ export function SettingsDialog() {
           </div>
         </ModalBody>
       </ModalContent>
-    </Modal>
+    </LocalizedModal>
   )
 }
 

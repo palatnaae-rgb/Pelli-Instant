@@ -6,7 +6,8 @@ import { api } from '@/lib/api'
 import { cn } from '@/lib/cn'
 import type { UpdateStatus } from '@/lib/contract'
 import { formatPercent } from '@/lib/format'
-import { useT, type Translate } from '@/lib/i18n'
+import { useI18nStore, useT, type Translate } from '@/lib/i18n'
+import { ruDiagnostics } from '@/lib/i18n/locales/ru'
 import { GITHUB_URL } from '@/lib/links'
 import { useAnalysisStore } from '@/store/analysis-store'
 import { useUpdateStore } from '@/store/update-store'
@@ -21,6 +22,7 @@ type Installing = Extract<UpdateStatus, { status: 'downloading' | 'restarting' }
 export function updateError(t: Translate, status: Failed): string {
   if (status.code === 'offline') return status.version ? t('update.offline') : t('update.checkOffline')
   if (status.code === 'unsupported' || status.code === 'signature') return t(`update.${status.code}`)
+  if (useI18nStore.getState().language === 'ru') return status.version ? ruDiagnostics.installUpdate : ruDiagnostics.checkUpdate
   return t('update.failed', { detail: status.message })
 }
 

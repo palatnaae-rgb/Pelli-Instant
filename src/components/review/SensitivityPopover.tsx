@@ -1,3 +1,4 @@
+import { errorMessage } from '@/lib/i18n/error-message'
 import { Button, Popover, PopoverContent, PopoverTrigger, Spinner } from '@heroui/react'
 import { SlidersHorizontal } from 'lucide-react'
 import { useRef, useState } from 'react'
@@ -47,7 +48,7 @@ function useLiveCriteria(settings: CullSettings | undefined) {
       q.next = null
       q.before = null
       setDraft(null)
-      notify({ title: translate('errors.generic'), description: toCullError(error).message, tone: 'danger' })
+      notify({ title: translate('errors.generic'), description: errorMessage(toCullError(error)), tone: 'danger' })
     } finally {
       q.running = false
       void run()

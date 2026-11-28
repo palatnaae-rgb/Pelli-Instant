@@ -1,4 +1,7 @@
-import { Button, Modal, ModalBody, ModalContent, ModalFooter } from '@heroui/react'
+import { LocalizedModal } from '@/components/ui/LocalizedModal'
+import { errorMessage } from '@/lib/i18n/error-message'
+import { ErrorDetails } from '@/components/ui/ErrorDetails'
+import { Button, ModalBody, ModalContent, ModalFooter } from '@heroui/react'
 import { FolderLock, FolderX, ImageOff, TriangleAlert } from 'lucide-react'
 import { IconBox } from '@/components/ui/IconBox'
 import { useT } from '@/lib/i18n'
@@ -27,17 +30,18 @@ export function OpenErrorDialog() {
       case 'notFound':
         return { icon: FolderX, tone: 'warning' as const, title: t('errors.generic'), body: t('errors.notFound') }
       default:
-        return { icon: TriangleAlert, tone: 'danger' as const, title: t('errors.generic'), body: error?.message ?? '' }
+        return { icon: TriangleAlert, tone: 'danger' as const, title: t('errors.generic'), body: error ? errorMessage(error) : '' }
     }
   })()
 
   return (
-    <Modal isOpen={error !== null} onClose={dismiss} size="md" radius="lg" backdrop="blur" classNames={{ base: 'glass-strong rounded-[24px]', backdrop: 'bg-black/50' }}>
+    <LocalizedModal isOpen={error !== null} onClose={dismiss} size="md" radius="lg" backdrop="blur" classNames={{ base: 'glass-strong rounded-[24px]', backdrop: 'bg-black/50' }}>
       <ModalContent>
         <ModalBody className="items-center px-8 pb-2 pt-8 text-center">
           <IconBox icon={content.icon} size="lg" tone={content.tone} />
           <h2 className="mt-3 text-base font-semibold">{content.title}</h2>
           <p className="text-sm text-default-500">{content.body}</p>
+          <ErrorDetails>{error?.message}</ErrorDetails>
           {error?.path && <p className="mt-1 max-w-full truncate rounded-lg bg-default-100 px-2.5 py-1 font-mono text-[11px] text-default-500 dark:bg-white/[0.04]">{error.path}</p>}
         </ModalBody>
         <ModalFooter className="justify-center pb-6">
@@ -68,6 +72,6 @@ export function OpenErrorDialog() {
           )}
         </ModalFooter>
       </ModalContent>
-    </Modal>
+    </LocalizedModal>
   )
 }
